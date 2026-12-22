@@ -31,13 +31,34 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # رانرهای رسمی گیت‌هاب خودشان Android SDK را از قبل نصب دارند و یک
+      # /usr/local/lib/android/sdk دارند. اکشن android-actions/setup-android@v3
+      # در این تصویر با «Failed to find package 'tools'» شکست می‌خورد، پس خودمان
+      # مسیر SDK را ست می‌کنیم و پکیج‌های لازم را با همان sdkmanager نصب می‌کنیم.
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install SDK platform / build tools
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" > /dev/null
-          yes | sdkmanager --licenses > /dev/null || true
+          set -e
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$SDK" ]; then SDK=/usr/local/lib/android/sdk; fi
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          ls "$SDK" || true
+          SM="$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)"
+          if [ -z "$SM" ]; then SM="$(command -v sdkmanager || true)"; fi
+          echo "sdkmanager: $SM"
+          if [ -n "$SM" ]; then
+            yes | "$SM" --sdk_root="$SDK" --licenses > /dev/null 2>&1 || true
+            "$SM" --sdk_root="$SDK" "platform-tools" "platforms;android-35" "build-tools;35.0.0" > /dev/null 2>&1 || true
+          fi
+          # اگر دانلود پکیج‌ها نگرفت، بگذار Gradle با SDK موجود کار کند.
+          ls "$SDK/platforms" || true
+          echo "sdk.dir=$SDK" > local.properties
+
+      - name: Show SDK state
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" || true
+          ls "$ANDROID_HOME/build-tools" || true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
