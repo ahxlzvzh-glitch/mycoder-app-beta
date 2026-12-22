@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MyCoder</string>
+    <string name="chat">گفتگو</string>
+    <string name="code">MyCoder Code</string>
+    <string name="files">فایل‌ها</string>
+    <string name="lab">آزمایشگاه</string>
+    <string name="workshop">کارگاه</string>
+    <string name="settings">تنظیمات</string>
+    <string name="send">ارسال</string>
+    <string name="stop">توقف</string>
+    <string name="mode_build">Build</string>
+    <string name="mode_plan">Plan</string>
+    <string name="gateway_hint">آدرس گیت‌وی (https)</string>
+    <string name="token_hint">توکن گیت‌وی</string>
+    <string name="browser_tool">مرورگر ابزار</string>
+</resources>

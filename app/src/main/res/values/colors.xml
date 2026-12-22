@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="mc_bg">#0A0A0A</color>
+    <color name="mc_surface">#141414</color>
+    <color name="mc_accent">#FF7A1A</color>
+    <color name="mc_text">#F2F2F2</color>
+    <color name="mc_muted">#9A9A9A</color>
+    <color name="ic_launcher_background">#0A0A0A</color>
+</resources>

@@ -1,0 +1,26 @@
+# MyCoder gateway — Cloudflare Worker config.
+# Replace the placeholder values below with your own; never commit real keys.
+
+name = "mycoder-gateway"
+main = "worker.js"
+compatibility_date = "2025-04-01"
+workers_dev = true
+
+[vars]
+# OpenAI-compatible base URL of your provider (no trailing slash).
+UPSTREAM_BASE = "https://api.openai.com/v1"
+# Used when the app sends a model id your provider does not know.
+DEFAULT_MODEL = "gpt-4o-mini"
+# Optional: map the app's model ids to your provider's ids (JSON string).
+MODEL_MAP = '{"claude-sonnet-4.5":"gpt-4o-mini","gpt-6-luna":"gpt-4o-mini"}'
+# Optional: image generation for the app's image tool.
+IMAGE_MODEL = "gpt-image-1"
+IMAGE_SIZE = "1024x1024"
+
+# Secrets are NOT stored here. Set them with the CLI (see README-FA.md):
+#   npx wrangler secret put MYCODER_TOKEN    # the token the app must send
+#   npx wrangler secret put UPSTREAM_KEY     # your provider API key
+#
+# For local development you may create a .dev.vars file (never commit it):
+#   MYCODER_TOKEN=change-me-long-random
+#   UPSTREAM_KEY=sk-your-real-key

@@ -1,0 +1,99 @@
+name: Build MyCoder APK
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    name: Assemble debug + release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK platform / build tools
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools" > /dev/null
+          yes | sdkmanager --licenses > /dev/null || true
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+          cache-read-only: false
+
+      - name: Build
+        run: ./gradlew --no-daemon --stacktrace assembleDebug assembleRelease
+
+      - name: Collect APKs
+        run: |
+          mkdir -p out
+          find app/build/outputs/apk -name "*.apk" -print -exec cp {} out/ \;
+          ls -l out
+
+      - name: Rename APKs
+        run: |
+          cd out
+          for f in *.apk; do
+            case "$f" in
+              *debug*)   mv "$f" mycoder-debug.apk ;;
+              *release*) mv "$f" mycoder-release.apk ;;
+            esac
+          done
+          ls -l
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mycoder-apk-${{ github.run_number }}
+          path: out/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish release assets (tag builds only)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: MyCoder ${{ github.ref_name }}
+          generate_release_notes: true
+          files: out/*.apk
+
+      # بیلدهای main هم به‌صورت پیش‌انتشار (beta-N) منتشر می‌شوند تا لینک APK
+      # بدون نیاز به لاگین گیت‌هاب قابل دانلود باشد.
+      - name: Publish beta pre-release (main builds)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          TAG="beta-${{ github.run_number }}"
+          gh release create "$TAG" out/*.apk \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "MyCoder beta ${{ github.run_number }}" \
+            --notes "بیلد خودکار از برنچ main — کامیت ${{ github.sha }}" \
+            --prerelease
+          echo "release: https://github.com/${{ github.repository }}/releases/tag/$TAG"
